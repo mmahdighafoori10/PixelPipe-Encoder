@@ -1,14 +1,17 @@
 # PixelPipe Encoder
 
-PixelPipe Encoder is a desktop video compressor with a drag-and-drop queue
-and an original pixel-arcade interface. Keep the source resolution and frame
-rate, or choose your own. The default size guard saves only smaller outputs.
+PixelPipe Encoder is a local video compressor with an original pixel-arcade
+interface. The Windows app is stable; separate Android and macOS previews
+are available below. Keep the source resolution and frame rate, or pick
+your own. The default size guard saves only smaller outputs.
 
 ![PixelPipe Encoder 0.4.0: the video queue, Smart Compression controls, and animated pixel-pipe header](docs/ui-preview.png)
 
 ## Download
 
-**Windows 10/11 x64 — [PixelPipe Encoder 0.4.0](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/tag/v0.4.0)**
+### Windows 10/11 x64 · stable
+
+[PixelPipe Encoder 0.4.0](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/tag/v0.4.0)
 
 - [Windows installer (.exe)](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/v0.4.0/PixelPipe-Encoder-Setup-0.4.0.exe) — installs PixelPipe with a Start menu shortcut and uninstaller.
 - [Windows portable (.zip)](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/v0.4.0/PixelPipe-Encoder-Portable-0.4.0.zip) — extract the entire folder, then run `PixelPipeEncoder.exe`.
@@ -18,7 +21,21 @@ The Windows builds are unsigned, so SmartScreen may show an `Unknown publisher`
 warning. PixelPipe checks for FFmpeg on first launch and can download it into
 your user profile if missing.
 
-**macOS preview:** download the native Apple Silicon (`arm64`) or Intel (`x86_64`)
+### Android 10+ · alpha preview
+
+[PixelPipe for Android 0.1.0-alpha01](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/tag/android-v0.1.0-alpha01) is a separate app
+with a Persian and English interface, local encoding, and MP4 output.
+
+- [Installable Android APK](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/android-v0.1.0-alpha01/PixelPipe-Android-0.1.0-alpha01-debug.apk) — a debug-signed test build, not a Play Store release.
+- [Android source ZIP](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/android-v0.1.0-alpha01/PixelPipe-Android-0.1.0-alpha01-source.zip) · [SHA-256 checksums](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/android-v0.1.0-alpha01/PixelPipe-Android-0.1.0-alpha01-SHA256SUMS.txt)
+- [Install and test guide](android/README.md) · [Architecture in Persian](android/ARCHITECTURE.fa.md)
+
+The APK builds successfully and passes local checks, but the media engine
+has not yet been verified on a real phone. Start with a short SDR MP4.
+
+### macOS · preview
+
+Download the native Apple Silicon (`arm64`) or Intel (`x86_64`)
 DMG from the [macOS preview release](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/tag/macos-preview-0.1.0).
 Both packages are built by the [Build macOS DMG workflow](https://github.com/mmahdighafoori10/PixelPipe-Encoder/actions/workflows/macos.yml).
 See [MACOS.md](MACOS.md) for installation, FFmpeg setup, and preview limitations.
@@ -32,7 +49,7 @@ cd PixelPipe-Encoder
 
 GitHub also provides a source ZIP through **Code > Download ZIP**.
 
-## Features
+## Desktop features
 
 - Drag-and-drop files and folders into an encoding queue.
 - Detect 4K, display resolution, rotation, fractional/VFR timing, codecs, and audio.

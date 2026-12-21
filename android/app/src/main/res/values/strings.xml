@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">PixelPipe</string>
+    <string name="pp_tagline">Local video compressor</string>
+    <string name="pp_queue">Queue</string>
+    <string name="pp_queue_count">Queue · %1$s</string>
+    <string name="pp_add">Add videos</string>
+    <string name="pp_empty_title">No videos yet</string>
+    <string name="pp_empty_body">Choose one or more videos. Your originals stay untouched.</string>
+    <string name="pp_settings">Output settings</string>
+    <string name="pp_resolution">Resolution</string>
+    <string name="pp_resolution_keep">Keep original</string>
+    <string name="pp_resolution_1080">1080p max</string>
+    <string name="pp_resolution_720">720p max</string>
+    <string name="pp_fps">Frame rate</string>
+    <string name="pp_fps_keep">Keep original</string>
+    <string name="pp_fps_30">30 fps max</string>
+    <string name="pp_fps_25">25 fps max</string>
+    <string name="pp_target">Target size reduction</string>
+    <string name="pp_auto">Auto</string>
+    <string name="pp_reduction_20" formatted="false">20% smaller</string>
+    <string name="pp_reduction_40" formatted="false">40% smaller</string>
+    <string name="pp_reduction_60" formatted="false">60% smaller</string>
+    <string name="pp_mute">Remove audio</string>
+    <string name="pp_remux">Remove audio only</string>
+    <string name="pp_remux_help">Keeps the original video stream without re-encoding.</string>
+    <string name="pp_locked_to_source">Not used</string>
+    <string name="pp_never_larger">PixelPipe never saves a larger copy.</string>
+    <string name="pp_notifications">Enable progress notifications</string>
+    <string name="pp_notification_help">Optional. See progress when you leave the app.</string>
+    <string name="pp_notification_denied">To enable notifications, open PixelPipe’s notification settings.</string>
+    <string name="pp_start">Start batch</string>
+    <string name="pp_cancel_batch">Stop batch</string>
+    <string name="pp_skip">Skip current</string>
+    <string name="pp_stop_title">Stop this batch?</string>
+    <string name="pp_stop_body">Saved copies will stay on your device. Videos still waiting will stay in the queue.</string>
+    <string name="pp_keep_going">Keep going</string>
+    <string name="pp_run_count">Waiting: %1$s</string>
+    <string name="pp_run_active">Batch in progress</string>
+    <string name="pp_recovering">Restoring the queue…</string>
+    <string name="pp_run_done">Batch idle</string>
+    <string name="pp_state_ready">Waiting</string>
+    <string name="pp_state_probing">Reading video</string>
+    <string name="pp_state_encoding">Processing</string>
+    <string name="pp_state_verifying">Checking output</string>
+    <string name="pp_state_saving">Saving copy</string>
+    <string name="pp_state_done">Saved</string>
+    <string name="pp_state_kept">Original kept · no copy saved</string>
+    <string name="pp_state_failed">Couldn’t process</string>
+    <string name="pp_state_skipped">Skipped</string>
+    <string name="pp_state_cancelled">Stopped</string>
+    <string name="pp_state_interrupted">Interrupted · ready to retry</string>
+    <string name="pp_remove">Remove</string>
+    <string name="pp_remove_accessible">Remove %1$s from the queue</string>
+    <string name="pp_clear_finished">Clear finished</string>
+    <string name="pp_open">Open</string>
+    <string name="pp_open_accessible">Open copy of %1$s</string>
+    <string name="pp_share">Share</string>
+    <string name="pp_share_accessible">Share copy of %1$s</string>
+    <string name="pp_share_title">Share video</string>
+    <string name="pp_sizes">%1$s → %2$s</string>
+    <string name="pp_choose_failed">Couldn’t open the file picker. Try choosing from a file provider on this device.</string>
+    <string name="pp_permission_failed">Some videos couldn’t be added. Choose them again from a provider that allows access.</string>
+    <string name="pp_queue_full">The queue holds up to %1$s videos. Remove an item to add more.</string>
+    <string name="pp_start_failed">Couldn’t start the batch. Return to this screen and try again.</string>
+    <string name="pp_output_failed">Couldn’t open the copy. Check that the file still exists and that an app can play it.</string>
+    <string name="pp_share_failed">Couldn’t share the copy. Check that the file still exists.</string>
+    <string name="pp_file_failed_help">Remove this entry to select the video again, or try a different file.</string>
+    <string name="pp_details">Details</string>
+    <string name="pp_retry">Back to queue</string>
+    <string name="pp_retry_accessible">Queue %1$s again</string>
+    <string name="pp_details_accessible">Details for %1$s</string>
+    <string name="pp_dismiss">Dismiss</string>
+    <string name="pp_unknown_video">Video</string>
+</resources>
