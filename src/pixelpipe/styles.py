@@ -1,230 +1,406 @@
+"""Dark Qt adapter for the PixelPipe brand kit (see DESIGN.md)."""
+from types import MappingProxyType
+
+from PySide6.QtGui import QColor, QPalette
+
+
+DARK = MappingProxyType({
+    "canvas": "#0A111B",
+    "panel": "#131B26",
+    "raised": "#212935",
+    "hover": "#2E3A4B",
+    "line": "#353E4A",
+    "control": "#6E7886",
+    "text": "#E1ECFC",
+    "secondary": "#AEB8C8",
+    "disabled": "#959FAE",
+    "inverse": "#131B26",
+    "primary": "#F2C469",
+    "primary_hover": "#FFD68A",
+    "primary_pressed": "#DFAD54",
+    "focus": "#82E2BA",
+    "selection": "#224239",
+    "success": "#82E2BA",
+    "success_bg": "#183831",
+    "warning": "#FFD68A",
+    "warning_bg": "#3A2E1C",
+    "error": "#FFAB9C",
+    "danger_bg": "#39272C",
+    "danger_hover": "#4D3037",
+    "info": "#8ACCF8",
+    "progress": "#24745D",
+})
+
+SPACE = (0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64)
+RADIUS = MappingProxyType({"small": 4, "control": 6, "panel": 10, "hero": 12})
+TYPE = MappingProxyType({"caption": 8, "body": 10, "section": 12.5, "title": 24.4})
+
+
+def dark_palette(base: QPalette | None = None) -> QPalette:
+    """Keep Fusion's native indicators and Qt dialogs on the same dark colors."""
+    palette = QPalette(base) if base is not None else QPalette()
+    roles = {
+        QPalette.ColorRole.Window: "canvas",
+        QPalette.ColorRole.WindowText: "text",
+        QPalette.ColorRole.Base: "canvas",
+        QPalette.ColorRole.AlternateBase: "panel",
+        QPalette.ColorRole.Text: "text",
+        QPalette.ColorRole.Button: "raised",
+        QPalette.ColorRole.ButtonText: "text",
+        QPalette.ColorRole.BrightText: "text",
+        QPalette.ColorRole.Highlight: "selection",
+        QPalette.ColorRole.HighlightedText: "text",
+        QPalette.ColorRole.PlaceholderText: "secondary",
+        QPalette.ColorRole.ToolTipBase: "raised",
+        QPalette.ColorRole.ToolTipText: "text",
+        QPalette.ColorRole.Link: "info",
+        QPalette.ColorRole.Mid: "control",
+        QPalette.ColorRole.Dark: "line",
+        QPalette.ColorRole.Light: "secondary",
+    }
+    for role, token in roles.items():
+        palette.setColor(role, QColor(DARK[token]))
+    for role in (
+        QPalette.ColorRole.WindowText, QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText,
+    ):
+        palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(DARK["disabled"]))
+    return palette
+
+
+# Qt doesn't implement CSS custom properties. Resolve semantic roles once at import.
 APP_STYLE_SHEET = """
-QWidget {
-    color: #EAF3FF;
+QWidget {{
+    color: {text};
     font-family: "Segoe UI Variable", "Segoe UI";
-    font-size: 10pt;
-}
+    font-size: {body}pt;
+}}
 
-QMainWindow, QDialog {
-    background: #071426;
-}
+QMainWindow, QDialog, QScrollArea, QWidget#settingsContent {{
+    background: {canvas};
+}}
 
-QFrame#surface, QGroupBox {
-    background: #0D1D34;
-    border: 1px solid #1D3656;
-    border-radius: 14px;
-}
+QFrame#surface, QFrame#settingsRail, QFrame#runBar, QGroupBox {{
+    background: {panel};
+    border: 1px solid {line};
+    border-radius: {panel_radius}px;
+}}
 
-QGroupBox {
-    margin-top: 13px;
-    padding: 18px 12px 12px 12px;
-    font-weight: 650;
-    color: #F6C75C;
-}
+QFrame#surface:focus, QFrame#runBar:focus {{
+    border-color: {focus};
+}}
 
-QGroupBox::title {
+QGroupBox {{
+    margin-top: {space_3}px;
+    padding: {space_4}px {space_2}px {space_2}px;
+    font-size: {caption}pt;
+    font-weight: 700;
+    color: {secondary};
+    letter-spacing: 1px;
+}}
+
+QGroupBox::title {{
     subcontrol-origin: margin;
     subcontrol-position: top left;
-    left: 12px;
-    padding: 0 6px;
-}
+    left: {space_2}px;
+    padding: 0 {space_1}px;
+}}
 
-QLabel#mutedLabel {
-    color: #91A7C2;
-}
+QLabel#mutedLabel, QLabel#heroSubtitle {{
+    color: {secondary};
+}}
 
-QLabel#titleLabel {
-    font-size: 24pt;
-    font-weight: 750;
-    color: #FFFFFF;
-}
-
-QLabel#sectionTitle {
-    font-size: 13pt;
+QLabel#titleLabel {{
+    font-size: {title}pt;
     font-weight: 700;
-    color: #FFFFFF;
-}
+}}
 
-QLabel#statusReady {
-    background: #123F3D;
-    color: #74F0C1;
-    border: 1px solid #216C62;
-    border-radius: 10px;
-    padding: 5px 10px;
-    font-weight: 650;
-}
+QLabel#sectionTitle {{
+    font-size: {section}pt;
+    font-weight: 700;
+}}
 
-QLabel#statusMissing {
-    background: #472A22;
-    color: #FFB39F;
-    border: 1px solid #7C4637;
-    border-radius: 10px;
-    padding: 5px 10px;
-    font-weight: 650;
-}
+QLabel#heroBrand {{
+    color: {text};
+    font-weight: 700;
+    font-size: {section}pt;
+}}
 
-QPushButton, QToolButton {
-    min-height: 36px;
-    padding: 0 14px;
-    border: 1px solid #294665;
-    border-radius: 10px;
-    background: #132944;
-    color: #EAF3FF;
+QLabel#heroBrandDetail {{
+    color: {secondary};
+    font-weight: 700;
+    font-size: {caption}pt;
+    letter-spacing: 1px;
+}}
+
+QLabel#statusReady, QLabel#statusMissing {{
+    border: 1px solid {control};
+    border-radius: {control_radius}px;
+    padding: {space_1}px {space_2}px;
     font-weight: 600;
-}
+}}
 
-QPushButton:hover, QToolButton:hover {
-    background: #193755;
-    border-color: #3C6C98;
-}
+QLabel#statusReady {{
+    background: {success_bg};
+    color: {success};
+}}
 
-QPushButton:pressed, QToolButton:pressed {
-    background: #0C2038;
-}
+QLabel#statusMissing {{
+    background: {warning_bg};
+    color: {warning};
+}}
 
-QPushButton:focus, QToolButton:focus, QComboBox:focus, QLineEdit:focus {
-    border: 2px solid #35B9FF;
-}
+QPushButton, QToolButton {{
+    min-height: {space_8}px;
+    padding: 0 {space_3}px;
+    border: 1px solid {control};
+    border-radius: {control_radius}px;
+    background: {raised};
+    color: {text};
+    font-weight: 600;
+}}
 
-QPushButton:disabled, QToolButton:disabled {
-    color: #60758E;
-    background: #102035;
-    border-color: #1C3149;
-}
+QPushButton:hover, QToolButton:hover {{
+    background: {hover};
+}}
 
-QPushButton#primaryButton {
-    background: #F3BC45;
-    color: #13213A;
-    border: 1px solid #FFD979;
-    font-weight: 750;
-}
+QPushButton:pressed, QToolButton:pressed {{
+    background: {panel};
+}}
 
-QPushButton#primaryButton:hover {
-    background: #FFD066;
-}
+QPushButton:checked, QToolButton:checked {{
+    background: {selection};
+    color: {success};
+    border-color: {focus};
+}}
 
-QPushButton#dangerButton {
-    color: #FFB6A7;
-    border-color: #70443D;
-    background: #392623;
-}
+QToolButton#heroAction, QToolButton#mcpButton {{
+    min-height: {space_7}px;
+    padding: 0 {space_2}px;
+}}
 
-QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {
-    min-height: 36px;
-    background: #09182B;
-    border: 1px solid #294665;
-    border-radius: 9px;
-    padding: 0 10px;
-    selection-background-color: #25689A;
-}
+QPushButton#primaryButton {{
+    background: {primary};
+    color: {inverse};
+    border-color: {primary};
+    padding: 0 {space_4}px;
+    font-weight: 700;
+}}
 
-QComboBox::drop-down {
+QPushButton#primaryButton:hover {{
+    background: {primary_hover};
+}}
+
+QPushButton#primaryButton:pressed {{
+    background: {primary_pressed};
+}}
+
+QPushButton#dangerButton {{
+    color: {error};
+    background: {danger_bg};
+}}
+
+QPushButton#dangerButton:hover {{
+    background: {danger_hover};
+}}
+
+QPushButton#dangerButton:pressed {{
+    background: {danger_bg};
+}}
+
+QPushButton:focus, QToolButton:focus, QComboBox:focus, QLineEdit:focus,
+QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus, QTableWidget:focus {{
+    border: 2px solid {focus};
+}}
+
+QPushButton#primaryButton:focus {{
+    border: 2px solid {inverse};
+}}
+
+QPushButton:disabled, QToolButton:disabled, QComboBox:disabled, QCheckBox:disabled,
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled,
+QPushButton#primaryButton:disabled, QPushButton#dangerButton:disabled {{
+    color: {disabled};
+    background: {panel};
+    border-color: {line};
+}}
+
+QPlainTextEdit {{
+    padding: {space_2}px;
+}}
+
+QPlainTextEdit, QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {{
+    background: {canvas};
+    border: 1px solid {control};
+    border-radius: {control_radius}px;
+    selection-background-color: {selection};
+    selection-color: {text};
+}}
+
+QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {{
+    min-height: {space_8}px;
+    padding: 0 {space_2}px;
+}}
+
+QComboBox {{
+    combobox-popup: 0;
+}}
+
+QComboBox QLineEdit {{
     border: none;
-    width: 28px;
-}
+    background: transparent;
+    padding: 0;
+}}
 
-QComboBox QAbstractItemView {
-    background: #10233C;
-    border: 1px solid #355879;
-    selection-background-color: #245A82;
-    padding: 4px;
-}
+QComboBox QAbstractItemView, QMenu {{
+    color: {text};
+    background: {raised};
+    border: 1px solid {control};
+    selection-background-color: {selection};
+    selection-color: {text};
+    padding: {space_1}px;
+    outline: none;
+}}
 
-QCheckBox {
-    spacing: 9px;
-    color: #C8D7E9;
-}
+QComboBox QAbstractItemView::item, QMenu::item {{
+    min-height: {space_7}px;
+    padding: {space_1}px {space_2}px;
+}}
 
-QCheckBox::indicator {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    border: 1px solid #416282;
-    background: #09182B;
-}
+QMenu::item:selected {{
+    background: {selection};
+    color: {text};
+}}
 
-QCheckBox::indicator:checked {
-    background: #35B9FF;
-    border-color: #77D2FF;
-}
+QCheckBox {{
+    min-height: {space_6}px;
+    spacing: {space_2}px;
+    color: {secondary};
+}}
 
-QTableWidget {
-    background: #0B1A2E;
-    alternate-background-color: #0D2036;
-    border: 1px solid #1D3656;
-    border-radius: 12px;
+QCheckBox:hover, QCheckBox:checked {{
+    color: {text};
+}}
+
+QCheckBox::indicator:unchecked {{
+    width: {space_3}px;
+    height: {space_3}px;
+    border: 1px solid {control};
+    border-radius: {small_radius}px;
+    background: {canvas};
+}}
+
+QCheckBox:focus {{
+    color: {focus};
+    border: 1px solid {focus};
+    border-radius: {small_radius}px;
+}}
+
+QTableWidget {{
+    background: {canvas};
+    alternate-background-color: {panel};
+    border: 1px solid {line};
+    border-radius: {control_radius}px;
     gridline-color: transparent;
-    selection-background-color: #1B476A;
-    selection-color: #FFFFFF;
-}
+    selection-background-color: {selection};
+    selection-color: {text};
+}}
 
-QHeaderView::section {
-    background: #102640;
-    color: #9BB2CB;
+QHeaderView {{
+    background: {canvas};
+}}
+
+QHeaderView::section, QTableCornerButton::section {{
+    background: {raised};
+    color: {secondary};
     border: none;
-    border-bottom: 1px solid #27425E;
-    padding: 10px 8px;
-    font-weight: 650;
-}
+    border-bottom: 1px solid {control};
+    padding: {space_2}px;
+    font-weight: 600;
+}}
 
-QTableWidget::item {
-    padding: 8px;
-    border-bottom: 1px solid #142A43;
-}
+QTableWidget::item {{
+    padding: {space_1}px {space_2}px;
+    border-bottom: 1px solid {line};
+}}
 
-QProgressBar {
-    min-height: 13px;
-    background: #09182B;
-    border: 1px solid #294665;
-    border-radius: 7px;
+QProgressBar {{
+    min-height: {space_3}px;
+    background: {canvas};
+    border: 1px solid {control};
+    border-radius: {control_radius}px;
     text-align: center;
     color: transparent;
-}
+}}
 
-QProgressBar::chunk {
-    border-radius: 6px;
-    background: #35B9FF;
-}
+QProgressBar::chunk {{
+    border-radius: {small_radius}px;
+    background: {progress};
+}}
 
-QScrollArea {
+QProgressBar#pipeFlow {{
+    min-height: {space_4}px;
+    color: {text};
+    font-size: {caption}pt;
+    font-weight: 700;
+}}
+
+QScrollArea {{
     border: none;
-    background: #071426;
-}
+}}
 
-QWidget#settingsContent {
-    background: #071426;
-}
+QScrollBar:vertical {{
+    background: {canvas};
+    width: {space_3}px;
+    margin: {space_1}px 0;
+}}
 
-QScrollBar:vertical {
-    background: transparent;
-    width: 10px;
-    margin: 4px 0;
-}
+QScrollBar::handle:vertical {{
+    background: {control};
+    min-height: {space_8}px;
+    border-radius: {control_radius}px;
+}}
 
-QScrollBar::handle:vertical {
-    background: #2A4865;
-    min-height: 32px;
-    border-radius: 5px;
-}
+QScrollBar::handle:vertical:hover {{
+    background: {secondary};
+}}
 
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
     height: 0;
-}
+}}
 
-QFrame#dropArea {
-    background: #0A1B31;
-    border: 2px dashed #315678;
-    border-radius: 16px;
-}
+QFrame#dropArea {{
+    background: {canvas};
+    border: 1px dashed {control};
+    border-radius: {panel_radius}px;
+}}
 
-QFrame#dropArea:hover {
-    border-color: #35B9FF;
-    background: #0E2440;
-}
+QFrame#dropArea:hover, QFrame#dropArea[dropActive="true"] {{
+    border-color: {focus};
+    background: {selection};
+}}
 
-QStatusBar {
-    background: #08172A;
-    color: #90A6BE;
-    border-top: 1px solid #19314C;
-}
-"""
+QFrame#dropArea:focus {{
+    border: 2px solid {focus};
+}}
+
+QStatusBar {{
+    background: {panel};
+    color: {secondary};
+    border-top: 1px solid {line};
+}}
+
+QStatusBar::item {{
+    border: none;
+}}
+
+QToolTip {{
+    background: {raised};
+    color: {text};
+    border: 1px solid {control};
+    padding: {space_1}px;
+}}
+""".format(
+    **DARK, **TYPE,
+    **{f"space_{index}": value for index, value in enumerate(SPACE)},
+    **{f"{name}_radius": value for name, value in RADIUS.items()},
+)

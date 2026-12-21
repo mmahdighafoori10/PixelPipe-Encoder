@@ -76,10 +76,34 @@ exe = EXE(
     version=str(project_root / "installer" / "version_info.txt") if sys.platform == "win32" else None,
 )
 
+helper = Analysis(
+    [str(project_root / "run_pixelpipe_mcp.py")],
+    pathex=[str(project_root / "src")],
+    optimize=1,
+)
+
+if sys.platform == "win32":
+    helper.binaries = [
+        entry for entry in helper.binaries if Path(entry[0]).name.lower() not in windows_icu
+    ]
+
+helper_exe = EXE(
+    PYZ(helper.pure, name=str(Path(workpath) / "PixelPipeMCP.pyz")),
+    helper.scripts,
+    [],
+    exclude_binaries=True,
+    name="PixelPipeMCP",
+    console=True,
+    strip=False,
+)
+
 coll = COLLECT(
     exe,
+    helper_exe,
     a.binaries,
     a.datas,
+    helper.binaries,
+    helper.datas,
     strip=False,
     upx=True,
     upx_exclude=[],
@@ -93,8 +117,8 @@ if sys.platform == "darwin":
         icon=str(project_root / "assets" / "app_icon.icns"),
         bundle_identifier="com.pixelpipe.encoder",
         info_plist={
-            "CFBundleShortVersionString": "0.1.0",
-            "CFBundleVersion": "1",
+            "CFBundleShortVersionString": "0.4.0",
+            "CFBundleVersion": "4",
             "LSMinimumSystemVersion": "13.0",
             "NSHighResolutionCapable": True,
         },

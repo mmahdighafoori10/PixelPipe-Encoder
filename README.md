@@ -1,27 +1,27 @@
 # PixelPipe Encoder
 
-PixelPipe Encoder is a friendly desktop video encoder for Windows and macOS that keeps the
-boring parts of transcoding out of the way. Drop in videos or folders, choose
-the result, and let the queue handle the rest.
+PixelPipe Encoder is a desktop video compressor with a drag-and-drop queue
+and an original pixel-arcade interface. Keep the source resolution and frame
+rate, or choose your own. The default size guard saves only smaller outputs.
 
-![PixelPipe Encoder interface](docs/ui-preview.png)
+![PixelPipe Encoder 0.4.0: the video queue, Smart Compression controls, and animated pixel-pipe header](docs/ui-preview.png)
 
 ## Download
 
-Get the ready-to-use Windows builds from the
-[latest GitHub release](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/latest):
+**Windows 10/11 x64 — [PixelPipe Encoder 0.4.0](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/tag/v0.4.0)**
 
-- **Installer:** guided per-user installation with Start Menu and uninstaller.
-- **Portable ZIP:** extract the folder anywhere and run `PixelPipeEncoder.exe`.
+- [Windows installer (.exe)](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/v0.4.0/PixelPipe-Encoder-Setup-0.4.0.exe) — installs PixelPipe with a Start menu shortcut and uninstaller.
+- [Windows portable (.zip)](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/v0.4.0/PixelPipe-Encoder-Portable-0.4.0.zip) — extract the entire folder, then run `PixelPipeEncoder.exe`.
+- [SHA-256 checksums](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/download/v0.4.0/PixelPipe-Encoder-v0.4.0-SHA256SUMS.txt) — verify either package before running it.
+
+The Windows builds are unsigned, so SmartScreen may show an `Unknown publisher`
+warning. PixelPipe checks for FFmpeg on first launch and can download it into
+your user profile if missing.
 
 **macOS preview:** download the native Apple Silicon (`arm64`) or Intel (`x86_64`)
 DMG from the [macOS preview release](https://github.com/mmahdighafoori10/PixelPipe-Encoder/releases/tag/macos-preview-0.1.0).
 Both packages are built by the [Build macOS DMG workflow](https://github.com/mmahdighafoori10/PixelPipe-Encoder/actions/workflows/macos.yml).
 See [MACOS.md](MACOS.md) for installation, FFmpeg setup, and preview limitations.
-
-The application is currently unsigned, so Windows SmartScreen may display an
-`Unknown publisher` warning. Verify downloads against `SHA256SUMS.txt` in the
-release before running them.
 
 ## Clone the source
 
@@ -45,10 +45,66 @@ GitHub also provides a source ZIP through **Code > Download ZIP**.
 - Find an existing FFmpeg installation or securely download one with SHA-256 verification.
 - English recovery guidance, official links, folder selection, and copyable diagnostics.
 
+### Using 0.4.0
+
+**Smart Compression** estimates each source separately. Keep **Never increase
+file size** on (the default) to reject files that are not strictly smaller.
+Auto can keep an already compact source unchanged. A percentage target sets
+a hard maximum for the complete file, including audio and container overhead.
+If possible, PixelPipe retries once from the original with a lower video
+bitrate. **Kept original** means no new file was saved. More aggressive
+targets may reduce detail. **Quality only** disables size retries; turn the
+guard off separately if larger outputs are intentional, e.g. for FFV1.
+
+- **Keep picture · AAC 96k** copies the compatible video stream without
+  re-encoding it. Only audio is converted. Use **Mute video** to remove audio
+  from the exported file, or **Mute alerts** to silence PixelPipe itself.
+- **Compact AV1** preserves resolution and timing and uses software AV1.
+  Check playback support on older devices. **WebM · VP9** is another option.
+- Choose MP4, M4V, MKV or WebM, then a compatible video codec. Available
+  encoders depend on the FFmpeg build. MKV offers all nine codec options.
+
+Select **Classic 10.5 · Auto** for the legacy profile. At Balanced quality, MOV,
+WebM, MKV, MTS and M2TS use x264 medium/CRF 23 and AAC 128k. Other inputs try
+NVENC p4/QP 23, with x264 fallback. Classic uses `_compress.mp4`; standard
+profiles use `_encoded` followed by the chosen extension. Existing files are never overwritten.
+
+The queue filter switches between ready videos, new files, existing outputs,
+selected rows, retries and formats. **Select…** accepts `1,3-5,last`. Hover
+over a size for the source bitrate breakdown and the estimate or target.
+Press **F9** to reveal the output folder or **F10** to pause/resume while the
+app has focus. **Delete** removes rows only, not the files on disk.
+
+**Sound & motion** controls the volume and separate cues for the halfway point
+of each video, file verification and queue completion. Auto animation adapts
+to available resources, battery power, CPU load and system motion preferences.
+Opening the final destination on complete success can be turned off here.
+
+**Report** shows the last run, actual sizes, individual errors and destinations.
+A timestamped text report is saved beside the first successful output, or in
+the app logs when no destination is available. Moving originals into
+`old_files` is optional under **Show advanced settings** and only applies
+to verified, smaller outputs. Archived files are only offered for
+recycling with confirmation after checking they and their outputs are unchanged.
+
 FFmpeg is not embedded in the repository or release. On Windows, PixelPipe
-downloads the essentials build into the current user's Local AppData;
+automatically downloads the essentials build on first launch if needed, into the current user's Local AppData;
 administrator access is not required. On macOS, PixelPipe detects Homebrew/local
 installations and can run `brew install ffmpeg` when Homebrew is already set up.
+
+## Local MCP integration
+
+Open **MCP: Off** in the header, select **Enable MCP**, then select **Copy MCP
+Config JSON**. Paste the `pixelpipe` entry into your client's stdio MCP
+configuration. Keep the PixelPipe window running. The local endpoint is
+specific to this session, so copy a new entry after restarting the app or MCP.
+An already configured local Codex bridge instead follows the last packaged
+window in which you enabled MCP. The connection is off by default.
+
+The connected client can add local videos, pick encoding settings, read the
+queue, and request a run. PixelPipe asks for approval before starting by
+default. Agent runs leave the original videos in place. Disable MCP when you
+want to disconnect clients.
 
 ## Development
 
@@ -92,4 +148,5 @@ Applicable notices and licenses are included in `licenses/` and
 `THIRD_PARTY_NOTICES.txt`.
 
 The retro-platformer artwork is original PixelPipe artwork and does not include
-Nintendo characters, logos, or game assets.
+Nintendo characters, logos, or game assets. See the [visual identity guide](DESIGN.md)
+for the palette, pixel mark, type scale, and motion rules.

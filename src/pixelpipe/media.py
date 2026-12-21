@@ -3,12 +3,13 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import subprocess
 from fractions import Fraction
 from pathlib import Path
 from typing import Iterable
 
-from .models import EncodeSettings, ResolutionMode, VideoMetadata
+from .models import AudioMode, Container, EncodeSettings, ResolutionMode, VideoMetadata
 
 
 SUPPORTED_EXTENSIONS = frozenset(
@@ -32,6 +33,31 @@ SUPPORTED_EXTENSIONS = frozenset(
         ".asf",
         ".f4v",
         ".ogv",
+        ".rm",
+        ".rmvb",
+        ".divx",
+        ".xvid",
+        ".3g2",
+        ".amv",
+        ".dv",
+        ".dvr-ms",
+        ".ivf",
+        ".m1v",
+        ".m2t",
+        ".m2p",
+        ".mjpeg",
+        ".mjpg",
+        ".mod",
+        ".mp2v",
+        ".mpv",
+        ".mxf",
+        ".nsv",
+        ".nut",
+        ".ogm",
+        ".qt",
+        ".tod",
+        ".trp",
+        ".wtv",
     }
 )
 
@@ -72,6 +98,9 @@ def format_frame_rate(value: float) -> str:
     return f"{value:.3f}".rstrip("0").rstrip(".")
 
 
+OUTPUT_NAME = re.compile(r"_(?:encoded|compress(?:ed)?|hq)(?:_\d+)?$", re.IGNORECASE)
+
+
 def discover_media(paths: Iterable[Path]) -> list[Path]:
     discovered: set[Path] = set()
     for candidate in paths:
@@ -79,10 +108,13 @@ def discover_media(paths: Iterable[Path]) -> list[Path]:
         if candidate.is_file() and candidate.suffix.lower() in SUPPORTED_EXTENSIONS:
             discovered.add(candidate)
         elif candidate.is_dir():
-            for file_path in candidate.rglob("*"):
-                if file_path.is_file() and file_path.suffix.lower() in SUPPORTED_EXTENSIONS:
-                    discovered.add(file_path.resolve())
-    return sorted(discovered, key=lambda path: path.name.lower())
+            for root, folders, files in os.walk(candidate):
+                folders[:] = [name for name in folders if name.casefold() != "old_files"]
+                for name in files:
+                    file_path = Path(root) / name
+                    if file_path.suffix.lower() in SUPPORTED_EXTENSIONS and not OUTPUT_NAME.search(file_path.stem):
+                        discovered.add(file_path.resolve())
+    return sorted(discovered, key=lambda path: (path.name.casefold(), str(path)))
 
 
 def probe_media(ffprobe_path: Path, media_path: Path, timeout_seconds: int = 30) -> VideoMetadata:
@@ -101,6 +133,8 @@ def probe_media(ffprobe_path: Path, media_path: Path, timeout_seconds: int = 30)
             command,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_seconds,
             check=False,
             creationflags=_creation_flags(),
@@ -115,7 +149,7 @@ def probe_media(ffprobe_path: Path, media_path: Path, timeout_seconds: int = 30)
     try:
         payload = json.loads(result.stdout)
         streams = payload.get("streams", [])
-        video_stream = next(stream for stream in streams if stream.get("codec_type") == "video")
+        video_stream = next(stream for stream in streams if _is_video_content(stream))
     except (json.JSONDecodeError, StopIteration, TypeError) as error:
         raise MediaProbeError(f"No readable video stream was found in {media_path.name}") from error
 
@@ -123,7 +157,8 @@ def probe_media(ffprobe_path: Path, media_path: Path, timeout_seconds: int = 30)
     average_rate = parse_frame_rate(video_stream.get("avg_frame_rate"))
     nominal_rate = parse_frame_rate(video_stream.get("r_frame_rate"))
     selected_rate = average_rate or nominal_rate
-    duration = _first_float(video_stream.get("duration"), payload.get("format", {}).get("duration"))
+    container_info = payload.get("format", {})
+    duration = _first_float(video_stream.get("duration"), container_info.get("duration"))
     rotation = _extract_rotation(video_stream)
     variable_rate = bool(average_rate and nominal_rate and not math.isclose(average_rate, nominal_rate, abs_tol=0.02))
 
@@ -140,7 +175,10 @@ def probe_media(ffprobe_path: Path, media_path: Path, timeout_seconds: int = 30)
         has_audio=audio_stream is not None,
         rotation=rotation,
         is_variable_frame_rate=variable_rate,
-        format_name=str(payload.get("format", {}).get("format_name") or ""),
+        format_name=_container_format(media_path, container_info),
+        video_bitrate=_stream_bitrate(video_stream) or 0,
+        audio_bitrate=_stream_bitrate(audio_stream) or 0,
+        size_bytes=_positive_int(container_info.get("size")) or 0,
     )
 
 
@@ -150,6 +188,24 @@ def validate_encoded_media(
     settings: EncodeSettings,
 ) -> list[str]:
     errors: list[str] = []
+    formats = set(output.format_name.split(","))
+    compatible_formats = {
+        Container.MP4: {"mp4", "m4v"},
+        Container.M4V: {"mp4", "m4v"},
+        Container.MKV: {"matroska"},
+        Container.WEBM: {"webm"},
+    }
+    if formats.isdisjoint(compatible_formats[settings.container]):
+        errors.append(f"Expected {settings.container.value.upper()} output, got {output.format_name or 'unknown'}.")
+    if output.video_codec != settings.codec.value:
+        errors.append(f"Expected {settings.codec.value} video, got {output.video_codec}.")
+    if settings.audio == AudioMode.REMOVE and output.has_audio:
+        errors.append("The muted output still has an audio track.")
+    if settings.audio != AudioMode.REMOVE and source.has_audio and not output.has_audio:
+        errors.append("The output is missing the source audio track.")
+    if settings.no_upscale and (output.display_width > source.display_width + 2
+                                or output.display_height > source.display_height + 2):
+        errors.append("A smaller video was upscaled.")
     if output.width <= 0 or output.height <= 0:
         errors.append("The output has invalid dimensions.")
     if output.duration_seconds <= 0:
@@ -165,7 +221,7 @@ def validate_encoded_media(
                 f"Expected {format_frame_rate(settings.frame_rate)} fps, got {output.fps_text} fps."
             )
 
-    target = resolution_bounds(settings.resolution)
+    target = oriented_resolution_bounds(settings.resolution, source)
     if target:
         max_width, max_height = target
         if output.display_width > max_width + 2 or output.display_height > max_height + 2:
@@ -182,6 +238,71 @@ def resolution_bounds(mode: ResolutionMode) -> tuple[int, int] | None:
         ResolutionMode.FULL_HD_1080: (1920, 1080),
         ResolutionMode.HD_720: (1280, 720),
     }.get(mode)
+
+
+def oriented_resolution_bounds(
+    mode: ResolutionMode, source: VideoMetadata | None,
+) -> tuple[int, int] | None:
+    target = resolution_bounds(mode)
+    if target is not None and source is not None and source.display_height > source.display_width:
+        return target[1], target[0]
+    return target
+
+
+def _is_video_content(stream: dict[str, object]) -> bool:
+    if stream.get("codec_type") != "video":
+        return False
+    disposition = stream.get("disposition", {})
+    return not isinstance(disposition, dict) or not any(
+        _positive_int(disposition.get(flag)) for flag in ("attached_pic", "timed_thumbnails")
+    )
+
+
+def _stream_bitrate(stream: dict[str, object] | None) -> int | None:
+    if stream:
+        bitrate = _positive_int(stream.get("bit_rate"))
+        if bitrate:
+            return bitrate
+        # Matroska may only store this as a stream statistics tag.
+        tags = stream.get("tags", {})
+        if isinstance(tags, dict):
+            for name, value in tags.items():
+                if name.upper() in ("BPS", "BPS-ENG") and (statistic := _positive_int(value)):
+                    return statistic
+    return None
+
+
+def _positive_int(value: object) -> int | None:
+    try:
+        parsed = int(str(value))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed > 0 else None
+
+
+def _container_format(path: Path, info: dict[str, object]) -> str:
+    format_name = str(info.get("format_name") or "")
+    if {"matroska", "webm"}.issubset(format_name.split(",")):
+        # FFprobe reports the same demuxer name for both; EBML DocType identifies
+        # the file independently of its extension (including temporary outputs).
+        try:
+            with path.open("rb") as media_file:
+                header = media_file.read(256)
+        except OSError:
+            return format_name
+        if header.startswith(b"\x1a\x45\xdf\xa3"):
+            if b"\x42\x82\x84webm" in header:
+                return "webm"
+            if b"\x42\x82\x88matroska" in header:
+                return "matroska"
+    elif "mp4" in format_name.split(","):
+        tags = info.get("tags", {})
+        brand = str(tags.get("major_brand", "")).strip().lower() if isinstance(tags, dict) else ""
+        if brand == "qt":
+            return "mov"
+        if brand.startswith(("3gp", "3g2")):
+            return brand[:3]
+    return format_name
 
 
 def _first_float(*values: object) -> float:

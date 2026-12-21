@@ -30,7 +30,7 @@ def main() -> int:
     )
     app = PROJECT_ROOT / "dist" / "PixelPipe Encoder.app"
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
-    output = PROJECT_ROOT / "dist" / f"PixelPipe-Encoder-macOS-0.1.0-{architecture}.dmg"
+    output = PROJECT_ROOT / "dist" / f"PixelPipe-Encoder-macOS-0.4.0-{architecture}.dmg"
     if output.exists():
         raise SystemExit(f"A DMG already exists at {output}; move it before rebuilding.")
     with tempfile.TemporaryDirectory(prefix="pixelpipe-dmg-") as staging:

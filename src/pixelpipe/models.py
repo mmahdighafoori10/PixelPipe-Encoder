@@ -30,12 +30,43 @@ class AudioMode(str, Enum):
     REMOVE = "remove"
 
 
+class Container(str, Enum):
+    MP4 = "mp4"
+    M4V = "m4v"
+    MKV = "mkv"
+    WEBM = "webm"
+
+
+class VideoCodec(str, Enum):
+    H264 = "h264"
+    HEVC = "hevc"
+    AV1 = "av1"
+    VP9 = "vp9"
+    VP8 = "vp8"
+    MPEG4 = "mpeg4"
+    MPEG2 = "mpeg2video"
+    THEORA = "theora"
+    FFV1 = "ffv1"
+
+
+_MP4_CODECS = (VideoCodec.H264, VideoCodec.HEVC, VideoCodec.AV1, VideoCodec.VP9,
+               VideoCodec.MPEG4, VideoCodec.MPEG2)
+VIDEO_FORMATS = {
+    Container.MP4: _MP4_CODECS,
+    Container.M4V: _MP4_CODECS,
+    Container.MKV: tuple(VideoCodec),
+    Container.WEBM: (VideoCodec.VP9, VideoCodec.AV1, VideoCodec.VP8),
+}
+
+
 class JobStatus(str, Enum):
     PENDING = "Pending"
     ANALYZING = "Analyzing"
     ENCODING = "Encoding"
     PAUSED = "Paused"
+    VERIFYING = "Verifying"
     DONE = "Done"
+    KEPT = "Kept original"
     FAILED = "Failed"
     SKIPPED = "Skipped"
     CANCELLED = "Cancelled"
@@ -56,6 +87,9 @@ class VideoMetadata:
     rotation: int = 0
     is_variable_frame_rate: bool = False
     format_name: str = ""
+    video_bitrate: int = 0
+    audio_bitrate: int = 0
+    size_bytes: int = 0
 
     @property
     def display_width(self) -> int:
@@ -91,6 +125,15 @@ class EncodeSettings:
     no_upscale: bool = True
     move_originals: bool = False
     app_sounds: bool = True
+    classic: bool = False
+    container: Container = Container.MP4
+    codec: VideoCodec = VideoCodec.H264
+    never_increase: bool = True
+    target_reduction: int = 0
+    smart: bool = True
+    copy_video: bool = False
+    audio_kbps: int = 0
+    av1_crf: int = 0
 
 
 @dataclass
@@ -101,6 +144,11 @@ class EncodeJob:
     progress: float = 0.0
     output: Path | None = None
     message: str = ""
+    agent_added: bool = False
+    archived_source: Path | None = None
+    encoder_used: str = ""
+    attempts: int = 0
+    plan_note: str = ""
 
 
 @dataclass(frozen=True)

@@ -1,15 +1,18 @@
 #define MyAppName "PixelPipe Encoder"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.4.0"
 #define MyAppPublisher "PixelPipe"
 #define MyAppExeName "PixelPipeEncoder.exe"
+#ifndef MyAppBuildDir
+#define MyAppBuildDir "..\dist\PixelPipeEncoder"
+#endif
 
 [Setup]
 AppId={{A6B38E1C-F488-44F8-BAF8-8E56A14A8F37}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-AppPublisherURL=https://ffmpeg.org/
-AppSupportURL=https://ffmpeg.org/download.html
+AppPublisherURL=https://github.com/mmahdighafoori10/PixelPipe-Encoder
+AppSupportURL=https://github.com/mmahdighafoori10/PixelPipe-Encoder#contact
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -40,7 +43,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\PixelPipeEncoder\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#MyAppBuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
